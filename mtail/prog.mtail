@@ -1,8 +1,15 @@
 histogram step_duration_milliseconds by name, context_id, step buckets 0, 50, 100, 200, 300, 500, 750, 1000, 2000, 5000
 gauge total_request_duration_milliseconds by name, context_id
 
-/\[(?P<context_id>\S+)\] \[(?P<name>\S+)\] Step (?P<step>\d+) ended duration (?P<duration>\d+)ms/ {
-    step_duration_milliseconds[$name][$context_id][$step] = $duration
+hidden gauge step_start_ms by context_id, step
+
+/\d{4}-\d{2}-\d{2}T(?P<h>\d{2}):(?P<m>\d{2}):(?P<s>\d{2})\.(?P<ms>\d{3}).*\[(?P<context_id>\S+)\] \[(?P<name>\S+)\] Step (?P<step>\d+) started/ {
+    step_start_ms[$context_id][$step] = $h * 3600000 + $m * 60000 + $s * 1000 + $ms
+}
+
+/\d{4}-\d{2}-\d{2}T(?P<h>\d{2}):(?P<m>\d{2}):(?P<s>\d{2})\.(?P<ms>\d{3}).*\[(?P<context_id>\S+)\] \[(?P<name>\S+)\] Step (?P<step>\d+) ended/ {
+    step_duration_milliseconds[$name][$context_id][$step] = ($h * 3600000 + $m * 60000 + $s * 1000 + $ms) - step_start_ms[$context_id][$step]
+    del step_start_ms[$context_id][$step]
 }
 
 /\[(?P<context_id>\S+)\] \[(?P<name>\S+)\] Total request duration: (?P<duration>\d+)ms/ {

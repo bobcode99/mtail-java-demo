@@ -32,13 +32,16 @@ public class ProcessingService {
 
     private void executeStep(int step, long sleepMs) {
         log.info("Step {} started", step);
-        long start = System.currentTimeMillis();
         try {
-            Thread.sleep(sleepMs);
+            log.info("Step {} validating input data", step);
+            Thread.sleep(sleepMs / 3);
+            log.info("Step {} performing computation", step);
+            Thread.sleep(sleepMs / 3);
+            log.info("Step {} writing results", step);
+            Thread.sleep(sleepMs / 3);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
-        long duration = System.currentTimeMillis() - start;
-        log.info("Step {} ended duration {}ms", step, duration);
+        log.info("Step {} ended", step);
     }
 }
