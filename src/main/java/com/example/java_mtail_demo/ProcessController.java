@@ -1,6 +1,7 @@
 package com.example.java_mtail_demo;
 
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -13,7 +14,7 @@ public class ProcessController {
     }
 
     @GetMapping("/process")
-    public String process() {
-        return processingService.processRequest();
+    public String process(@RequestParam String name) {
+        return processingService.processRequest(name);
     }
 }
