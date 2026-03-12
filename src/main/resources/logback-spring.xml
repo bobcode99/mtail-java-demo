@@ -2,7 +2,7 @@
 <configuration>
     <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
         <encoder>
-            <pattern>%d{yyyy-MM-dd'T'HH:mm:ss.SSS} %level [%X{contextId}] [%X{name}] %msg%n</pattern>
+            <pattern>%d{yyyy-MM-dd'T'HH:mm:ss.SSS} %level [%X{contextId}] %msg%n</pattern>
         </encoder>
     </appender>
 
@@ -16,7 +16,7 @@
         <appender name="FILE" class="ch.qos.logback.core.FileAppender">
             <file>/var/log/app/app.log</file>
             <encoder>
-                <pattern>%d{yyyy-MM-dd'T'HH:mm:ss.SSS} %level [%X{contextId}] [%X{name}] %msg%n</pattern>
+                <pattern>%d{yyyy-MM-dd'T'HH:mm:ss.SSS} %level [%X{contextId}] %msg%n</pattern>
             </encoder>
         </appender>
         <root level="INFO">

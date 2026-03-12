@@ -1,17 +1,50 @@
 histogram step_duration_milliseconds by name, context_id, step buckets 0, 50, 100, 200, 300, 500, 750, 1000, 2000, 5000
-gauge total_request_duration_milliseconds by name, context_id
+gauge total_request_duration_seconds by name, context_id
+counter api_requests_total by name
+counter api_failures_total by name, context_id, step
 
 hidden gauge step_start_ms by context_id, step
+hidden text request_name by context_id
 
-/\d{4}-\d{2}-\d{2}T(?P<h>\d{2}):(?P<m>\d{2}):(?P<s>\d{2})\.(?P<ms>\d{3}).*\[(?P<context_id>\S+)\] \[(?P<name>\S+)\] Step (?P<step>\d+) started/ {
-    step_start_ms[$context_id][$step] = $h * 3600000 + $m * 60000 + $s * 1000 + $ms
+# Capture person name for this context_id
+/\[(?P<context_id>\S+)\] the person: (?P<name>.+)/ {
+    request_name[$context_id] = $name
 }
 
-/\d{4}-\d{2}-\d{2}T(?P<h>\d{2}):(?P<m>\d{2}):(?P<s>\d{2})\.(?P<ms>\d{3}).*\[(?P<context_id>\S+)\] \[(?P<name>\S+)\] Step (?P<step>\d+) ended/ {
-    step_duration_milliseconds[$name][$context_id][$step] = ($h * 3600000 + $m * 60000 + $s * 1000 + $ms) - step_start_ms[$context_id][$step]
+# On "step N start": store timestamp, auto-expire after 10m if no "end" comes
+/\d{4}-\d{2}-\d{2}T(?P<h>\d{2}):(?P<m>\d{2}):(?P<s>\d{2})\.(?P<ms>\d{3}).*\[(?P<context_id>\S+)\] step (?P<step>\d+) start/ {
+    step_start_ms[$context_id][$step] = $h * 3600000 + $m * 60000 + $s * 1000 + $ms
+    del step_start_ms[$context_id][$step] after 10m
+}
+
+# On "step N end": compute duration, clean up immediately
+/\d{4}-\d{2}-\d{2}T(?P<h>\d{2}):(?P<m>\d{2}):(?P<s>\d{2})\.(?P<ms>\d{3}).*\[(?P<context_id>\S+)\] step (?P<step>\d+) end/ {
+    step_duration_milliseconds[request_name[$context_id]][$context_id][$step] = ($h * 3600000 + $m * 60000 + $s * 1000 + $ms) - step_start_ms[$context_id][$step]
     del step_start_ms[$context_id][$step]
 }
 
-/\[(?P<context_id>\S+)\] \[(?P<name>\S+)\] Total request duration: (?P<duration>\d+)ms/ {
-    total_request_duration_milliseconds[$name][$context_id] = $duration
+# On "api failed at step N": record failure
+/\[(?P<context_id>\S+)\] api failed at step (?P<step>\d+)/ {
+    api_failures_total[request_name[$context_id]][$context_id][$step]++
+}
+
+# On "the api has been finish": record total duration
+/\[(?P<context_id>\S+)\] the api has been finish\. duration: (?P<duration>\d+) seconds\./ {
+    total_request_duration_seconds[request_name[$context_id]][$context_id] = $duration
+    api_requests_total[request_name[$context_id]]++
+}
+
+# On "==== api end ====": cleanup hidden state for this context_id
+# Safety net - fires even if steps failed. Also uses deferred delete
+# on request_name as a final fallback.
+/\[(?P<context_id>\S+)\] ==== api end ====/ {
+    del step_start_ms[$context_id]["1"]
+    del step_start_ms[$context_id]["2"]
+    del step_start_ms[$context_id]["3"]
+    del request_name[$context_id]
+}
+
+# Fallback: if "api end" never fires (app crash), expire name after 10m too
+/\[(?P<context_id>\S+)\] the person: (?P<name>.+)/ {
+    del request_name[$context_id] after 10m
 }
