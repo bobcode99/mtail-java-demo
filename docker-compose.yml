@@ -1,0 +1,25 @@
+services:
+  app:
+    build: .
+    ports:
+      - "8080:8080"
+    volumes:
+      - applogs:/var/log/app
+
+  mtail:
+    image: ghcr.io/google/mtail:latest
+    ports:
+      - "3903:3903"
+    volumes:
+      - applogs:/var/log/app:ro
+      - ./mtail/prog.mtail:/etc/mtail/prog.mtail:ro
+    command:
+      - --progs
+      - /etc/mtail/prog.mtail
+      - --logs
+      - /var/log/app/app.log
+    depends_on:
+      - app
+
+volumes:
+  applogs:
