@@ -17,9 +17,11 @@ hidden text request_name by context_id
     del step_start_ms[$context_id][$step] after 10m
 }
 
-# On "step N end": compute duration, clean up immediately
+# On "step N end": compute duration only if start was recorded, then clean up
 /\d{4}-\d{2}-\d{2}T(?P<h>\d{2}):(?P<m>\d{2}):(?P<s>\d{2})\.(?P<ms>\d{3}).*\[(?P<context_id>\S+)\] step (?P<step>\d+) end/ {
-    step_duration_milliseconds[request_name[$context_id]][$context_id][$step] = ($h * 3600000 + $m * 60000 + $s * 1000 + $ms) - step_start_ms[$context_id][$step]
+    step_start_ms[$context_id][$step] > 0 {
+        step_duration_milliseconds[request_name[$context_id]][$context_id][$step] = ($h * 3600000 + $m * 60000 + $s * 1000 + $ms) - step_start_ms[$context_id][$step]
+    }
     del step_start_ms[$context_id][$step]
 }
 
